@@ -1,13 +1,17 @@
 /*
  * Corne (crkbd) keymap  --  ported from a Dygma Defy "Defy" layout
- * 4-layer system:  0 = BASE (QWERTY)   1 = SYM (symbols/numbers)   2 = NAV (macros/arrows)
- *                  3 = FN (F-keys / page-nav / system), held SYM + NAV together
+ * 5-layer system:  0 = HOME (QWERTY)   1 = SYM (symbols/numbers)   2 = NAV (arrows / Mac workspaces)
+ *                  3 = MACRO (tmux / vim / Slack)   4 = FN (F-keys / page-nav / system), held SYM + NAV together
+ *
+ * Built for a Mac (primary) plus Linux reached over SSH or in i3, whose Super chords
+ * overlap the Mac Command chords. There are deliberately no Linux-desktop-only keys.
  *
  * Thumb mods (no home-row mods):
  *   left  thumbs:  [RCTRL]  [Enter / hold=NAV]   [SPACE]
- *   right thumbs:  [SPACE]  [Enter / hold=LALT]  [GUI]
+ *   right thumbs:  [SPACE / hold=MACRO]  [Enter / hold=LALT]  [GUI]
  *   Enter is on BOTH middle thumbs: the left one holds for the NAV layer,
  *   the right one holds for Left Alt. Both use the same balanced hold-tap.
+ *   The right-hand SPACE (next to Enter/Alt) taps Space and holds the MACRO layer.
  *   Shift lives on the left outer column (base).
  *
  * ZMK Studio ready: every macro below is compiled into the firmware, so you can
@@ -19,10 +23,12 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
 
-#define BASE 0
-#define SYM  1
-#define NAV  2
-#define FN   3
+/* NB: the C name stays BASE (HOME is a ZMK keycode); the layer's display-name is "HOME". */
+#define BASE  0
+#define SYM   1
+#define NAV   2
+#define MACRO 3
+#define FN    4
 
 / {
     /* ------------------------------------------------------------------ *
@@ -82,6 +88,19 @@
             flavor = "balanced";
             bindings = <&kp>, <&kp>;
         };
+
+        /* thumb layer-tap:  tap = Space   hold = MACRO layer.
+         * Mirror of lt_nav (same balanced flavor, tapping term and quick-tap guard) on the
+         * right-hand SPACE key. The left SPACE stays a plain key, so Space is never delayed
+         * on that side. quick-tap keeps a tap-then-hold on this key repeating Space. */
+        lt_macro: lt_macro {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <200>;
+            quick-tap-ms = <150>;
+            flavor = "balanced";
+            bindings = <&mo>, <&kp>;
+        };
     };
 
     /* ------------------------------------------------------------------ *
@@ -137,6 +156,33 @@
             bindings = <&kp SPACE &kp LS(F)>;
         };
 
+        /* ---- tmux  (prefix = C-Space, from the user's tmux.conf; plugins: tpm, tmux-fzf-session-switch, tmux-tpad) ---- */
+        m_tmux_session: m_tmux_session {       // prefix s : fzf session switch
+            compatible = "zmk,behavior-macro"; #binding-cells = <0>;
+            wait-ms = <30>; tap-ms = <30>;
+            bindings = <&kp LC(SPACE) &kp S>;
+        };
+        m_tmux_scratchpad: m_tmux_scratchpad { // prefix C-n : tpad scratchpad
+            compatible = "zmk,behavior-macro"; #binding-cells = <0>;
+            wait-ms = <30>; tap-ms = <30>;
+            bindings = <&kp LC(SPACE) &kp LC(N)>;
+        };
+        m_tmux_lazygit: m_tmux_lazygit {       // prefix C-g : tpad lazygit (per directory)
+            compatible = "zmk,behavior-macro"; #binding-cells = <0>;
+            wait-ms = <30>; tap-ms = <30>;
+            bindings = <&kp LC(SPACE) &kp LC(G)>;
+        };
+        m_tmux_tpm_install: m_tmux_tpm_install { // prefix I : tpm install plugins
+            compatible = "zmk,behavior-macro"; #binding-cells = <0>;
+            wait-ms = <30>; tap-ms = <30>;
+            bindings = <&kp LC(SPACE) &kp LS(I)>;
+        };
+        m_tmux_next: m_tmux_next {             // prefix n : next window (tmux default binding)
+            compatible = "zmk,behavior-macro"; #binding-cells = <0>;
+            wait-ms = <30>; tap-ms = <30>;
+            bindings = <&kp LC(SPACE) &kp N>;
+        };
+
         /* ---- i3 / window manager ---- */
         m_i3lock: m_i3lock {                   // types: i3lock<CR>
             compatible = "zmk,behavior-macro"; #binding-cells = <0>;
@@ -180,20 +226,21 @@
     keymap {
         compatible = "zmk,keymap";
 
-        /* ================================ BASE / QWERTY ==================================
+        /* ================================ HOME / QWERTY ==================================
          *  ESC  Q   W   E   R   T   |   Y   U   I   O   P   BSPC   (ESC: tap / ` hold)
          *  TAB  A   S   D   F   G   |   H   J   K   L   :   DEL   (: tap / ; hold)
          *  SFT  Z   X   C   V   B   |   N   M   ,   .   /   MO(SYM)
-         *          RCTRL  ENT/NAV  SPC   |  SPC  ENT/ALT  GUI
-         *          (left mid: tap Enter / hold NAV;  right mid: tap Enter / hold LAlt)
+         *          RCTRL  ENT/NAV  SPC   |  SPC/MACRO  ENT/ALT  GUI
+         *          (left mid: tap Enter / hold NAV;  right mid: tap Enter / hold LAlt;
+         *           right SPACE: tap Space / hold MACRO)
          * ============================================================================== */
         base_layer {
-            display-name = "BASE";
+            display-name = "HOME";
             bindings = <
    &esc_grv GRAVE ESC  &kp Q  &kp W  &kp E  &kp R  &kp T        &kp Y  &kp U  &kp I      &kp O    &kp P     &kp BSPC
    &kp TAB    &kp A  &kp S  &kp D  &kp F  &kp G        &kp H  &kp J  &kp K      &kp L    &scln SEMI LS(SEMI)  &kp DEL
    &kp LSHFT  &kp Z  &kp X  &kp C  &kp V  &kp B        &kp N  &kp M  &kp COMMA  &kp DOT  &kp FSLH  &mo SYM
-                     &kp RCTRL  &lt_nav NAV RET  &kp SPACE    &kp SPACE  &ret_alt LALT RET  &kp LGUI
+                     &kp RCTRL  &lt_nav NAV RET  &kp SPACE    &lt_macro MACRO SPACE  &ret_alt LALT RET  &kp LGUI
             >;
         };
 
@@ -213,22 +260,41 @@
             >;
         };
 
-        /* ================================ NAV / macros ===================================
-         *  No F-keys (those live on FN). Left macros shifted up one row. The left bottom
-         *  row is blanked (&none) so nothing fires by accident, apart from PrintScreen on
-         *  the C column -- "C for capture", one thumb hold away. Right top row = media keys.
-         *  left hand = your Defy macros            right hand = media / arrows / ctrl-chords
-         *   .   :q   :w   csJ  cs%  cs"  |  PREV  PLAY  NEXT  VOL- VOL+   .
-         *   .   gui< gui> gui^ guiv g+SQ |  LEFT  DOWN  UP    RIGHT csP    .
-         *   .   --   --   PSCR --   --   |  C+S   C+W   C+D   C+INS INS    .
+        /* ================================ NAV / workspaces ===============================
+         *  Left block: one modifier per row, columns = left / right / up / down.
+         *    top    Ctrl  macOS workspaces: Space left, Space right, Mission Control, app windows
+         *    middle Cmd   Mac line/document jump (the same Super+arrow chord is focus in i3)
+         *    bottom Opt   word jump; the C column sends Cmd+Shift+4 (Mac region screenshot)
+         *  Right half: media, arrows and terminal Ctrl chords, unchanged. Blank keys are &none.
+         *   .   ^<     ^>     ^^     ^v     .  |  PREV  PLAY  NEXT  VOL- VOL+   .
+         *   .   gui<   gui>   gui^   guiv   .  |  LEFT  DOWN  UP    RIGHT  .    .
+         *   .   opt<   opt>   SHOT   .      .  |  C+S   C+W   C+D   C+INS INS   .
          * ============================================================================== */
         nav_layer {
             display-name = "NAV";
             bindings = <
-   &trans  &m_vim_q      &m_vim_w      &m_cs_j    &m_cs_pct       &m_cs_dq        &kp C_PREV  &kp C_PP   &kp C_NEXT  &kp C_VOL_DN  &kp C_VOL_UP  &trans
-   &trans  &kp LG(LEFT)  &kp LG(RIGHT) &kp LG(UP) &kp LG(DOWN)    &kp LG(LS(Q))   &kp LEFT    &kp DOWN   &kp UP      &kp RIGHT     &m_cs_p       &trans
-   &trans  &none         &none         &kp PSCRN  &none           &none           &kp LC(S)   &kp LC(W)  &kp LC(D)   &kp LC(INS)   &kp INS       &trans
-                                  &trans  &trans  &kp SPACE      &kp SPACE  &trans  &trans
+   &trans  &kp LC(LEFT)  &kp LC(RIGHT)  &kp LC(UP)      &kp LC(DOWN)  &none    &kp C_PREV  &kp C_PP   &kp C_NEXT  &kp C_VOL_DN  &kp C_VOL_UP  &trans
+   &trans  &kp LG(LEFT)  &kp LG(RIGHT)  &kp LG(UP)      &kp LG(DOWN)  &none    &kp LEFT    &kp DOWN   &kp UP      &kp RIGHT     &none         &trans
+   &trans  &kp LA(LEFT)  &kp LA(RIGHT)  &kp LG(LS(N4))  &none         &none    &kp LC(S)   &kp LC(W)  &kp LC(D)   &kp LC(INS)   &kp INS       &trans
+                      &trans     &trans     &kp SPACE    &kp SPACE  &trans  &trans
+            >;
+        };
+
+        /* ================================ MACRO / tmux, vim, Slack ========================
+         *  Hold the right-hand SPACE (tap = Space). tmux prefix = C-Space (your tmux.conf).
+         *   .   PFX   s     C-n    C-g    I    |  /checklist  /giphy    .  .  LOCK  .
+         *   .   %     "     p      n      .    |  /banner g   /banner b .  .  .     .
+         *   .   :q    :w    :rla   SP+F   .    |  /banner r   green     .  .  .     .
+         *  LOCK = Ctrl+Cmd+Q (macOS lock screen), in the hardest column to hit by accident.
+         *  Every unused key is &none on purpose: nothing falls through to the letters below.
+         * ============================================================================== */
+        macro_layer {
+            display-name = "MACRO";
+            bindings = <
+   &trans  &kp LC(SPACE)  &m_tmux_session  &m_tmux_scratchpad  &m_tmux_lazygit  &m_tmux_tpm_install    &m_checklist     &m_giphy        &none  &none  &kp LC(LG(Q))  &trans
+   &trans  &m_cs_pct      &m_cs_dq         &m_cs_p             &m_tmux_next     &none                  &m_banner_green  &m_banner_blue  &none  &none  &none          &trans
+   &trans  &m_vim_q       &m_vim_w         &m_vim_rla          &m_sp_f          &none                  &m_banner_red    &m_green        &none  &none  &none          &trans
+                      &trans  &trans  &trans    &trans  &trans  &trans
             >;
         };
 
